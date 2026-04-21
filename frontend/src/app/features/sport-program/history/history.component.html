@@ -1,0 +1,87 @@
+<div class="max-w-4xl mx-auto space-y-6 animate-fade">
+  <div>
+    <h1 class="section-title">Historique des Séances</h1>
+    <p class="text-zinc-500 dark:text-zinc-400 mt-1">Consultez l'historique de toutes vos séances effectuées</p>
+  </div>
+
+  <app-loader *ngIf="loading" label="Chargement de l'historique..."></app-loader>
+
+  <div *ngIf="!loading">
+    <!-- Summary cards -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-6">
+      <div class="card text-center">
+        <p class="text-3xl font-display font-bold text-primary-600 dark:text-primary-400">{{ totalDone }}</p>
+        <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1">Séances réalisées</p>
+      </div>
+      <div class="card text-center">
+        <p class="text-3xl font-display font-bold text-amber-500">{{ totalMinutes }}</p>
+        <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1">Minutes d'entraînement</p>
+      </div>
+      <div class="card text-center sm:block hidden">
+        <p class="text-3xl font-display font-bold text-purple-500">{{ sessions.length }}</p>
+        <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1">Séances planifiées</p>
+      </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card mb-4">
+      <div class="flex flex-wrap gap-3">
+        <div class="flex-1 min-w-40">
+          <label class="label text-xs">Type de séance</label>
+          <select [(ngModel)]="filterType" (change)="applyFilters()" class="input text-sm">
+            <option value="">Tous les types</option>
+            <option *ngFor="let t of types" [value]="t">{{ t }}</option>
+          </select>
+        </div>
+        <div class="flex-1 min-w-40">
+          <label class="label text-xs">Statut</label>
+          <select [(ngModel)]="filterStatus" (change)="applyFilters()" class="input text-sm">
+            <option value="">Tous</option>
+            <option value="done">Réalisées</option>
+            <option value="pending">En attente</option>
+          </select>
+        </div>
+        <div class="flex items-end">
+          <button (click)="filterType=''; filterStatus=''; applyFilters()" class="btn-secondary text-sm flex items-center gap-2">
+            <i data-feather="x" class="w-4 h-4"></i> Réinitialiser
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sessions list -->
+    <div *ngIf="filtered.length === 0">
+      <app-empty-state icon="clock" title="Aucune séance trouvée" description="Modifiez les filtres ou commencez à vous entraîner !"></app-empty-state>
+    </div>
+
+    <div class="space-y-3">
+      <div *ngFor="let session of filtered"
+        class="card hover:shadow-card-hover transition-all duration-200 flex items-start gap-4">
+        <div class="text-3xl flex-shrink-0">{{ typeIcon(session.type) }}</div>
+        <div class="flex-1 min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+            <h3 class="font-display font-bold text-zinc-900 dark:text-white">{{ session.title }}</h3>
+            <span [class]="session.status === 'done' ? 'badge bg-green-100 text-green-700' : 'badge bg-zinc-100 text-zinc-600'">
+              {{ session.status === 'done' ? '✓ Réalisée' : '⏳ Planifiée' }}
+            </span>
+          </div>
+          <div class="flex flex-wrap gap-3 text-sm text-zinc-500 dark:text-zinc-400">
+            <span class="flex items-center gap-1"><i data-feather="calendar" class="w-3.5 h-3.5"></i> {{ session.day }}</span>
+            <span class="flex items-center gap-1"><i data-feather="clock" class="w-3.5 h-3.5"></i> {{ session.duration }} min</span>
+            <span class="flex items-center gap-1"><i data-feather="layers" class="w-3.5 h-3.5"></i> {{ session.exercises.length }} exercices</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5 mt-2">
+            <span *ngFor="let ex of session.exercises.slice(0, 4)"
+              class="text-xs bg-surface-50 dark:bg-surface-800 px-2 py-0.5 rounded-md text-zinc-500 dark:text-zinc-400">
+              {{ ex.name }}
+            </span>
+            <span *ngIf="session.exercises.length > 4"
+              class="text-xs bg-surface-50 dark:bg-surface-800 px-2 py-0.5 rounded-md text-zinc-400">
+              +{{ session.exercises.length - 4 }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

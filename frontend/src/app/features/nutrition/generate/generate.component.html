@@ -1,0 +1,105 @@
+<div class="max-w-3xl mx-auto space-y-6 animate-fade">
+  <div>
+    <h1 class="section-title">Générer un Plan Nutritionnel</h1>
+    <p class="text-zinc-500 dark:text-zinc-400 mt-1">Obtenez un plan alimentaire personnalisé basé sur vos besoins caloriques.</p>
+  </div>
+
+  <!-- Calorie banner -->
+  <div class="card bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-900/20 dark:to-orange-900/20 border-amber-200 dark:border-amber-800">
+    <div class="flex items-center gap-4">
+      <div class="w-12 h-12 bg-amber-500 rounded-xl flex items-center justify-center flex-shrink-0">
+        <i data-feather="zap" class="w-5 h-5 text-white"></i>
+      </div>
+      <div>
+        <p class="text-sm font-semibold text-amber-800 dark:text-amber-200">Vos besoins caloriques journaliers (Harris-Benedict)</p>
+        <p class="text-2xl font-display font-bold text-amber-700 dark:text-amber-300">{{ calorieNeeds }} kcal
+          <span class="text-sm font-normal text-amber-600 dark:text-amber-400 ml-2">— Plan adapté à votre objectif</span>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Generated plan preview -->
+  <div *ngIf="generatedPlan" class="card border-primary-200 dark:border-primary-800 animate-slide">
+    <div class="flex items-center gap-3 mb-4">
+      <div class="w-10 h-10 bg-green-100 dark:bg-green-900/30 rounded-xl flex items-center justify-center">
+        <i data-feather="check-circle" class="w-5 h-5 text-green-500"></i>
+      </div>
+      <div>
+        <h2 class="font-display text-lg font-bold text-zinc-900 dark:text-white">Plan nutritionnel généré !</h2>
+        <p class="text-sm text-zinc-500 dark:text-zinc-400">{{ generatedPlan.days.length }} jours · {{ generatedPlan.calorieNeeds }} kcal/jour</p>
+      </div>
+    </div>
+    <!-- Preview day 1 -->
+    <div class="bg-surface-50 dark:bg-surface-800 rounded-xl p-4 mb-4">
+      <p class="font-semibold text-sm text-zinc-700 dark:text-zinc-300 mb-3">Aperçu — {{ generatedPlan.days[0]!.date }}</p>
+      <div class="grid grid-cols-2 gap-2">
+        <div *ngFor="let meal of generatedPlan.days[0]!.meals.slice(0, 4)"
+          class="bg-white dark:bg-surface-700 rounded-lg p-3">
+          <span class="text-lg">{{ meal.category === 'breakfast' ? '🥣' : meal.category === 'lunch' ? '🍽️' : meal.category === 'dinner' ? '🌙' : '🍎' }}</span>
+          <p class="text-sm font-medium text-zinc-800 dark:text-zinc-200 mt-1 leading-tight">{{ meal.name }}</p>
+          <p class="text-xs text-zinc-400 mt-0.5">{{ meal.calories }} kcal</p>
+        </div>
+      </div>
+    </div>
+    <button (click)="viewPlan()" class="btn-primary w-full flex items-center justify-center gap-2">
+      <i data-feather="eye" class="w-4 h-4"></i> Voir le plan complet
+    </button>
+  </div>
+
+  <!-- Form -->
+  <form *ngIf="!generatedPlan" [formGroup]="form" (ngSubmit)="generate()" class="space-y-6">
+    <div class="card">
+      <h2 class="font-display text-base font-bold text-zinc-900 dark:text-white mb-4">🎯 Objectif nutritionnel</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <div>
+          <label class="label">Objectif</label>
+          <select formControlName="goal" class="input">
+            <option value="lose_weight">🔥 Perte de poids (déficit calorique)</option>
+            <option value="maintain">⚖️ Maintien du poids</option>
+            <option value="gain_muscle">💪 Prise de masse (surplus calorique)</option>
+          </select>
+        </div>
+        <div>
+          <label class="label">Repas par jour: <strong class="text-primary-600">{{ form.get('mealsPerDay')?.value }}</strong></label>
+          <input formControlName="mealsPerDay" type="range" min="2" max="6" class="w-full accent-primary-500 mt-2">
+          <div class="flex justify-between text-xs text-zinc-400 mt-1">
+            <span>2 repas</span><span>6 repas</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="font-display text-base font-bold text-zinc-900 dark:text-white mb-4">🥗 Préférences alimentaires</h2>
+      <div class="flex flex-wrap gap-2">
+        <button *ngFor="let p of preferences" type="button" (click)="togglePref(p.v, selectedPrefs)"
+          [class]="selectedPrefs.includes(p.v) ? 'bg-primary-500 text-white border-primary-500' : 'bg-white dark:bg-surface-800 text-zinc-700 dark:text-zinc-300 border-surface-200 dark:border-surface-700 hover:border-primary-300'"
+          class="px-4 py-2 rounded-xl border text-sm font-medium transition-all">
+          {{ p.l }}
+        </button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="font-display text-base font-bold text-zinc-900 dark:text-white mb-4">⚠️ Allergies & exclusions</h2>
+      <div class="flex flex-wrap gap-2">
+        <button *ngFor="let a of allergies" type="button" (click)="togglePref(a.v, selectedAllergies)"
+          [class]="selectedAllergies.includes(a.v) ? 'bg-red-500 text-white border-red-500' : 'bg-white dark:bg-surface-800 text-zinc-700 dark:text-zinc-300 border-surface-200 dark:border-surface-700 hover:border-red-200'"
+          class="px-4 py-2 rounded-xl border text-sm font-medium transition-all">
+          {{ a.l }}
+        </button>
+      </div>
+    </div>
+
+    <button type="submit" [disabled]="loading" class="btn-primary w-full flex items-center justify-center gap-2 py-4 text-base">
+      <span *ngIf="loading" class="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+      <i *ngIf="!loading" data-feather="coffee" class="w-5 h-5"></i>
+      {{ loading ? 'Génération en cours...' : 'Générer mon plan nutritionnel' }}
+    </button>
+  </form>
+
+  <div *ngIf="generatedPlan" class="text-center">
+    <button (click)="generatedPlan = null" class="btn-secondary text-sm">← Régénérer un nouveau plan</button>
+  </div>
+</div>

@@ -1,0 +1,125 @@
+<div class="max-w-5xl mx-auto space-y-6 animate-fade">
+  <div class="flex items-center justify-between">
+    <div>
+      <h1 class="section-title">Mon Programme Sportif</h1>
+      <p class="text-zinc-500 dark:text-zinc-400 mt-1">Suivez vos séances et marquez votre progression</p>
+    </div>
+    <a routerLink="/sport-program/generate" class="btn-primary text-sm flex items-center gap-2">
+      <i data-feather="refresh-cw" class="w-4 h-4"></i> Régénérer
+    </a>
+  </div>
+
+  <app-loader *ngIf="loading" label="Chargement du programme..."></app-loader>
+
+  <app-empty-state *ngIf="!loading && !program" icon="activity"
+    title="Aucun programme actif"
+    description="Générez votre premier programme sportif personnalisé en quelques secondes."
+    actionLabel="Générer un programme" (action)="null">
+  </app-empty-state>
+  <div *ngIf="!loading && !program" class="text-center -mt-4">
+    <a routerLink="/sport-program/generate" class="btn-primary">Générer un programme</a>
+  </div>
+
+  <div *ngIf="!loading && program" class="space-y-6">
+    <!-- Progress overview -->
+    <div class="card">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+        <div>
+          <h2 class="font-display text-lg font-bold text-zinc-900 dark:text-white">Progression de la semaine</h2>
+          <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">{{ doneSessions }} / {{ totalSessions }} séances réalisées</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="text-3xl font-display font-bold text-primary-600 dark:text-primary-400">{{ progress }}%</span>
+        </div>
+      </div>
+      <div class="progress-bar h-3">
+        <div class="progress-fill" [style.width.%]="progress"></div>
+      </div>
+      <div class="flex gap-3 mt-4 flex-wrap">
+        <div class="tag"><i data-feather="target" class="w-3 h-3"></i> {{ program.goal | titlecase }}</div>
+        <div class="tag"><i data-feather="layers" class="w-3 h-3"></i> {{ program.trainingLevel }}</div>
+        <div class="tag"><i data-feather="calendar" class="w-3 h-3"></i> {{ program.daysPerWeek }}j/semaine</div>
+        <div class="tag"><i data-feather="activity" class="w-3 h-3"></i> IMC: {{ program.bmi }}</div>
+      </div>
+    </div>
+
+    <!-- Sessions list -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div *ngFor="let session of program.sessions">
+        <div (click)="selectSession(session)"
+          class="card cursor-pointer hover:shadow-card-hover transition-all duration-200 border-2"
+          [class.border-primary-300]="selectedSession?.id === session.id"
+          [class.border-transparent]="selectedSession?.id !== session.id"
+          [class.opacity-70]="session.status === 'done'">
+
+          <div class="flex items-start justify-between mb-3">
+            <div class="flex items-center gap-3">
+              <span class="text-2xl">{{ typeIcon(session.type) }}</span>
+              <div>
+                <h3 class="font-display font-bold text-zinc-900 dark:text-white">{{ session.title }}</h3>
+                <p class="text-xs text-zinc-400 mt-0.5">{{ session.day }} · {{ session.duration }} min</p>
+              </div>
+            </div>
+            <div class="flex flex-col items-end gap-2">
+              <span [class]="session.status === 'done' ? 'badge bg-green-100 text-green-700' : 'badge bg-zinc-100 text-zinc-600 dark:bg-surface-700 dark:text-zinc-300'">
+                {{ session.status === 'done' ? '✓ Réalisé' : '⏳ À faire' }}
+              </span>
+              <i data-feather="chevron-down" class="w-4 h-4 text-zinc-400 transition-transform"
+                [class.rotate-180]="selectedSession?.id === session.id"></i>
+            </div>
+          </div>
+
+          <!-- Exercises preview -->
+          <div class="flex gap-2 flex-wrap">
+            <span *ngFor="let ex of session.exercises.slice(0, 3)"
+              class="text-xs bg-surface-50 dark:bg-surface-800 px-2.5 py-1 rounded-lg text-zinc-600 dark:text-zinc-400">
+              {{ ex.name }}
+            </span>
+            <span *ngIf="session.exercises.length > 3"
+              class="text-xs bg-surface-50 dark:bg-surface-800 px-2.5 py-1 rounded-lg text-zinc-400">
+              +{{ session.exercises.length - 3 }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Expanded exercise details -->
+        <div *ngIf="selectedSession?.id === session.id" class="mt-2 card border border-primary-100 dark:border-primary-900 animate-slide">
+          <h4 class="font-display font-bold text-sm text-zinc-700 dark:text-zinc-200 mb-3">
+            Détails des exercices ({{ session.exercises.length }})
+          </h4>
+          <div class="space-y-3">
+            <div *ngFor="let ex of session.exercises; let i = index"
+              class="flex items-start gap-3 p-3 bg-surface-50 dark:bg-surface-800 rounded-xl">
+              <span class="w-7 h-7 bg-primary-100 dark:bg-primary-900/40 text-primary-700 dark:text-primary-300 rounded-lg flex items-center justify-center text-xs font-bold flex-shrink-0">
+                {{ i + 1 }}
+              </span>
+              <div class="flex-1">
+                <p class="font-semibold text-sm text-zinc-900 dark:text-white">{{ ex.name }}</p>
+                <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">{{ ex.description }}</p>
+                <div class="flex flex-wrap gap-2 mt-2">
+                  <span *ngIf="ex.sets" class="badge bg-blue-50 text-blue-700">{{ ex.sets }} séries</span>
+                  <span *ngIf="ex.reps" class="badge bg-purple-50 text-purple-700">{{ ex.reps }} reps</span>
+                  <span *ngIf="ex.duration" class="badge bg-amber-50 text-amber-700">{{ ex.duration }}s</span>
+                  <span *ngIf="ex.restSeconds" class="badge bg-green-50 text-green-700">{{ ex.restSeconds }}s repos</span>
+                  <span [ngClass]="levelColor(ex.level)" class="badge">{{ ex.level }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="mt-4 pt-3 border-t border-surface-100 dark:border-surface-700">
+            <button *ngIf="session.status !== 'done'" (click)="markDone(session); $event.stopPropagation()"
+              [disabled]="markingDone === session.id"
+              class="btn-primary w-full flex items-center justify-center gap-2">
+              <span *ngIf="markingDone === session.id" class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+              <i *ngIf="markingDone !== session.id" data-feather="check" class="w-4 h-4"></i>
+              Marquer comme réalisée
+            </button>
+            <p *ngIf="session.status === 'done'" class="text-center text-sm text-green-600 font-medium flex items-center justify-center gap-2">
+              <i data-feather="check-circle" class="w-4 h-4"></i> Séance réalisée !
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

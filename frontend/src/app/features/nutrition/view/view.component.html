@@ -1,0 +1,114 @@
+<div class="max-w-5xl mx-auto space-y-6 animate-fade">
+  <div class="flex items-center justify-between">
+    <div>
+      <h1 class="section-title">Mon Plan Nutritionnel</h1>
+      <p class="text-zinc-500 dark:text-zinc-400 mt-1">Consultez vos repas planifiés par journée</p>
+    </div>
+    <a routerLink="/nutrition/generate" class="btn-primary text-sm flex items-center gap-2">
+      <i data-feather="refresh-cw" class="w-4 h-4"></i> Régénérer
+    </a>
+  </div>
+
+  <app-loader *ngIf="loading" label="Chargement du plan nutritionnel..."></app-loader>
+
+  <div *ngIf="!loading && !plan">
+    <app-empty-state icon="coffee" title="Aucun plan nutritionnel" description="Générez votre plan nutritionnel personnalisé en quelques clics."></app-empty-state>
+    <div class="text-center -mt-4"><a routerLink="/nutrition/generate" class="btn-primary">Générer un plan</a></div>
+  </div>
+
+  <div *ngIf="!loading && plan" class="space-y-6">
+    <!-- Overview -->
+    <div class="card">
+      <div class="flex flex-wrap gap-6 items-center justify-between">
+        <div>
+          <p class="text-xs text-zinc-400 uppercase tracking-wide mb-1">Besoins journaliers</p>
+          <p class="text-4xl font-display font-bold text-amber-500">{{ plan.calorieNeeds }}<span class="text-lg text-zinc-400 ml-1">kcal</span></p>
+        </div>
+        <div class="flex gap-6">
+          <div class="text-center">
+            <p class="text-2xl font-display font-bold text-blue-500">{{ totalProtein }}g</p>
+            <p class="text-xs text-zinc-400 mt-0.5">Protéines</p>
+          </div>
+          <div class="text-center">
+            <p class="text-2xl font-display font-bold text-amber-500">{{ totalCarbs }}g</p>
+            <p class="text-xs text-zinc-400 mt-0.5">Glucides</p>
+          </div>
+          <div class="text-center">
+            <p class="text-2xl font-display font-bold text-red-400">{{ totalFat }}g</p>
+            <p class="text-xs text-zinc-400 mt-0.5">Lipides</p>
+          </div>
+        </div>
+        <div class="flex gap-2 flex-wrap">
+          <span class="tag">{{ plan.goal | titlecase }}</span>
+          <span class="tag">{{ plan.days.length }} jours</span>
+          <span class="tag">Créé le {{ plan.createdAt }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Day selector -->
+    <div class="flex gap-2 overflow-x-auto pb-2">
+      <button *ngFor="let day of plan.days" (click)="selectDay(day)"
+        [class]="selectedDay?.date === day.date ? 'bg-primary-500 text-white border-primary-500' : 'bg-white dark:bg-surface-800 text-zinc-700 dark:text-zinc-300 border-surface-200 dark:border-surface-700 hover:border-primary-300'"
+        class="flex-shrink-0 px-4 py-2.5 rounded-xl border text-sm font-medium transition-all">
+        <span class="block">{{ day.date }}</span>
+        <span class="text-xs opacity-70">{{ day.totalCalories }} kcal</span>
+      </button>
+    </div>
+
+    <!-- Selected day meals -->
+    <div *ngIf="selectedDay" class="space-y-4 animate-fade">
+      <div *ngFor="let cat of mealOrder">
+        <div *ngIf="getMealsByCategory(cat).length > 0">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="text-xl">{{ mealIcon(cat) }}</span>
+            <h2 class="font-display text-base font-bold text-zinc-900 dark:text-white">{{ mealLabel(cat) }}</h2>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div *ngFor="let meal of getMealsByCategory(cat)"
+              class="card hover:shadow-card-hover transition-all duration-200">
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex-1">
+                  <h3 class="font-semibold text-zinc-900 dark:text-white">{{ meal.name }}</h3>
+                  <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">{{ meal.description }}</p>
+                  <p class="text-xs text-zinc-400 mt-1">Portion: {{ meal.portion }}</p>
+                </div>
+                <div class="text-right flex-shrink-0">
+                  <p class="text-lg font-display font-bold text-amber-500">{{ meal.calories }}</p>
+                  <p class="text-xs text-zinc-400">kcal</p>
+                </div>
+              </div>
+              <div *ngIf="meal.protein || meal.carbs || meal.fat" class="flex gap-3 mt-3 pt-3 border-t border-surface-50 dark:border-surface-700">
+                <div *ngIf="meal.protein" class="text-center">
+                  <p class="text-sm font-bold text-blue-500">{{ meal.protein }}g</p>
+                  <p class="text-xs text-zinc-400">Prot.</p>
+                </div>
+                <div *ngIf="meal.carbs" class="text-center">
+                  <p class="text-sm font-bold text-amber-500">{{ meal.carbs }}g</p>
+                  <p class="text-xs text-zinc-400">Gluc.</p>
+                </div>
+                <div *ngIf="meal.fat" class="text-center">
+                  <p class="text-sm font-bold text-red-400">{{ meal.fat }}g</p>
+                  <p class="text-xs text-zinc-400">Lip.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Day total -->
+      <div class="card bg-surface-50 dark:bg-surface-800 border-dashed">
+        <div class="flex items-center justify-between">
+          <span class="font-display font-bold text-zinc-700 dark:text-zinc-200">Total du jour</span>
+          <div class="flex items-center gap-4">
+            <span class="text-2xl font-display font-bold text-amber-500">{{ selectedDay.totalCalories }} kcal</span>
+            <span [class]="selectedDay.totalCalories <= plan.calorieNeeds ? 'badge bg-green-100 text-green-700' : 'badge bg-red-100 text-red-600'">
+              {{ selectedDay.totalCalories <= plan.calorieNeeds ? '✓ Dans l\'objectif' : '⚠ Dépassement' }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

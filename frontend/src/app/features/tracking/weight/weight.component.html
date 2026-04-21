@@ -1,0 +1,113 @@
+<div class="max-w-4xl mx-auto space-y-6 animate-fade">
+  <div>
+    <h1 class="section-title">Suivi du Poids</h1>
+    <p class="text-zinc-500 dark:text-zinc-400 mt-1">Enregistrez et visualisez l'évolution de votre poids</p>
+  </div>
+
+  <!-- Summary cards -->
+  <div class="grid grid-cols-3 gap-4">
+    <div class="card text-center">
+      <p class="text-xs text-zinc-400 uppercase tracking-wide mb-1">Poids actuel</p>
+      <p class="text-3xl font-display font-bold text-zinc-900 dark:text-white">{{ currentWeight }}</p>
+      <p class="text-sm text-zinc-400 mt-0.5">kg</p>
+    </div>
+    <div class="card text-center">
+      <p class="text-xs text-zinc-400 uppercase tracking-wide mb-1">Poids initial</p>
+      <p class="text-3xl font-display font-bold text-zinc-900 dark:text-white">{{ startWeight }}</p>
+      <p class="text-sm text-zinc-400 mt-0.5">kg</p>
+    </div>
+    <div class="card text-center">
+      <p class="text-xs text-zinc-400 uppercase tracking-wide mb-1">Évolution</p>
+      <p class="text-3xl font-display font-bold" [class.text-green-500]="weightDiff < 0" [class.text-red-400]="weightDiff > 0" [class.text-zinc-400]="weightDiff === 0">
+        {{ weightDiff > 0 ? '+' : '' }}{{ weightDiff }}
+      </p>
+      <p class="text-sm text-zinc-400 mt-0.5">kg</p>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <!-- Add weight form -->
+    <div class="card">
+      <h2 class="font-display text-base font-bold text-zinc-900 dark:text-white mb-4">
+        <i data-feather="plus-circle" class="w-4 h-4 inline mr-2 text-primary-500"></i>
+        Ajouter une mesure
+      </h2>
+      <form [formGroup]="form" (ngSubmit)="save()" class="space-y-4">
+        <div>
+          <label class="label">Poids (kg)</label>
+          <input formControlName="weight" type="number" step="0.1" class="input" placeholder="Ex: 78.5">
+          <p *ngIf="form.get('weight')?.touched && form.get('weight')?.invalid" class="mt-1 text-xs text-red-500">Poids invalide</p>
+        </div>
+        <div>
+          <label class="label">Date</label>
+          <input formControlName="date" type="date" class="input">
+        </div>
+        <button type="submit" [disabled]="saving" class="btn-primary w-full flex items-center justify-center gap-2">
+          <span *ngIf="saving" class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+          <i *ngIf="!saving" data-feather="save" class="w-4 h-4"></i>
+          {{ saving ? 'Enregistrement...' : 'Enregistrer' }}
+        </button>
+      </form>
+    </div>
+
+    <!-- Chart + history -->
+    <div class="lg:col-span-2 space-y-4">
+      <!-- Mini bar chart -->
+      <div class="card">
+        <h2 class="font-display text-base font-bold text-zinc-900 dark:text-white mb-4">
+          <i data-feather="trending-up" class="w-4 h-4 inline mr-2 text-primary-500"></i>
+          Évolution (12 dernières mesures)
+        </h2>
+        <div *ngIf="chartBars.length === 0" class="text-center py-8 text-zinc-400">
+          <i data-feather="bar-chart-2" class="w-10 h-10 mx-auto mb-2 opacity-30"></i>
+          <p class="text-sm">Aucune mesure enregistrée</p>
+        </div>
+        <div *ngIf="chartBars.length > 0" class="flex items-end gap-1.5 h-36">
+          <div *ngFor="let bar of chartBars" class="flex-1 flex flex-col items-center gap-1 group">
+            <span class="text-[9px] text-zinc-400 opacity-0 group-hover:opacity-100 transition-opacity font-mono">{{ bar.weight }}</span>
+            <div class="w-full rounded-t-md bg-gradient-to-t from-primary-500 to-primary-400 transition-all duration-500 hover:from-primary-600 hover:to-primary-500 cursor-default"
+              [style.height.%]="bar.height" style="min-height: 8px;"></div>
+            <span class="text-[9px] text-zinc-400 font-mono">{{ bar.date }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- History table -->
+      <div class="card">
+        <h2 class="font-display text-base font-bold text-zinc-900 dark:text-white mb-4">
+          <i data-feather="clock" class="w-4 h-4 inline mr-2 text-zinc-400"></i>
+          Historique
+        </h2>
+        <app-loader *ngIf="loading" label=""></app-loader>
+        <div *ngIf="!loading" class="overflow-x-auto">
+          <table class="w-full">
+            <thead>
+              <tr class="table-head">
+                <th>Date</th>
+                <th>Poids (kg)</th>
+                <th>Variation</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let e of entries; let i = index" class="table-row">
+                <td class="text-zinc-600 dark:text-zinc-400">{{ e.date }}</td>
+                <td class="font-semibold text-zinc-900 dark:text-white">{{ e.weight }} kg</td>
+                <td>
+                  <span *ngIf="i < entries.length - 1" class="text-sm font-medium"
+                    [class.text-green-500]="e.weight < entries[i+1].weight"
+                    [class.text-red-400]="e.weight > entries[i+1].weight"
+                    [class.text-zinc-400]="e.weight === entries[i+1].weight">
+                    {{ e.weight < entries[i+1].weight ? '↓' : e.weight > entries[i+1].weight ? '↑' : '→' }}
+                    {{ (e.weight - entries[i+1].weight) > 0 ? '+' : '' }}{{ (Math.round((e.weight - entries[i+1].weight)*10)/10) }}
+                  </span>
+                  <span *ngIf="i === entries.length - 1" class="text-xs text-zinc-400">Début</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <app-empty-state *ngIf="entries.length === 0" icon="scale" title="Aucune mesure" description="Ajoutez votre premier pesée via le formulaire."></app-empty-state>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

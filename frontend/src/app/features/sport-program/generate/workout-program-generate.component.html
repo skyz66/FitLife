@@ -1,0 +1,223 @@
+<div class="max-w-4xl mx-auto space-y-6 animate-fade">
+  <div class="flex items-start justify-between gap-4">
+    <div>
+      <h1 class="section-title">Generate Workout Program</h1>
+      <p class="text-zinc-500 dark:text-zinc-400 mt-1">
+        We use your profile when available and ask only for missing or workout-specific inputs.
+      </p>
+    </div>
+    <a routerLink="/sport-program/view" class="btn-secondary text-sm inline-flex items-center gap-2">
+      <i data-feather="eye" class="w-4 h-4"></i>
+      View current plan
+    </a>
+  </div>
+
+  <ng-template #loadingProfile>
+    <div class="card">
+      <div class="flex items-center gap-3 text-zinc-500 dark:text-zinc-400">
+        <span class="w-4 h-4 border-2 border-primary-300 border-t-primary-600 rounded-full animate-spin"></span>
+        Loading profile context...
+      </div>
+    </div>
+  </ng-template>
+
+  <div *ngIf="profileLoaded; else loadingProfile" class="space-y-6">
+    <div class="card bg-gradient-to-r from-primary-50 to-white dark:from-primary-950/40 dark:to-surface-900 border-primary-100 dark:border-primary-900">
+      <h2 class="font-display text-lg font-bold text-zinc-900 dark:text-white mb-3">Profile Snapshot</h2>
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        <div class="rounded-xl bg-white dark:bg-surface-800 border border-surface-100 dark:border-surface-700 p-3">
+          <p class="text-xs uppercase tracking-wide text-zinc-400">Age</p>
+          <p class="font-semibold text-zinc-800 dark:text-zinc-100">
+            {{ missingFields.age ? 'Missing' : f['age'].value + ' years' }}
+          </p>
+        </div>
+        <div class="rounded-xl bg-white dark:bg-surface-800 border border-surface-100 dark:border-surface-700 p-3">
+          <p class="text-xs uppercase tracking-wide text-zinc-400">Sex</p>
+          <p class="font-semibold text-zinc-800 dark:text-zinc-100">
+            {{ missingFields.sex ? 'Missing' : f['sex'].value }}
+          </p>
+        </div>
+        <div class="rounded-xl bg-white dark:bg-surface-800 border border-surface-100 dark:border-surface-700 p-3">
+          <p class="text-xs uppercase tracking-wide text-zinc-400">Height</p>
+          <p class="font-semibold text-zinc-800 dark:text-zinc-100">
+            {{ missingFields.height ? 'Missing' : f['height'].value + ' cm' }}
+          </p>
+        </div>
+        <div class="rounded-xl bg-white dark:bg-surface-800 border border-surface-100 dark:border-surface-700 p-3">
+          <p class="text-xs uppercase tracking-wide text-zinc-400">Weight</p>
+          <p class="font-semibold text-zinc-800 dark:text-zinc-100">
+            {{ missingFields.weight ? 'Missing' : f['weight'].value + ' kg' }}
+          </p>
+        </div>
+        <div class="rounded-xl bg-white dark:bg-surface-800 border border-surface-100 dark:border-surface-700 p-3">
+          <p class="text-xs uppercase tracking-wide text-zinc-400">Goal</p>
+          <p class="font-semibold text-zinc-800 dark:text-zinc-100">
+            {{ missingFields.goal ? 'Missing' : f['goal'].value }}
+          </p>
+        </div>
+        <div class="rounded-xl bg-white dark:bg-surface-800 border border-surface-100 dark:border-surface-700 p-3">
+          <p class="text-xs uppercase tracking-wide text-zinc-400">Activity</p>
+          <p class="font-semibold text-zinc-800 dark:text-zinc-100">
+            {{ missingFields.activityLevel ? 'Missing' : f['activityLevel'].value }}
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div *ngIf="errorMessage" class="card border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/30">
+      <p class="text-sm text-red-700 dark:text-red-300">{{ errorMessage }}</p>
+    </div>
+
+    <div *ngIf="generatedPlan" class="card border-green-200 dark:border-green-900 bg-green-50/70 dark:bg-green-950/30 animate-slide">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h3 class="font-display text-lg font-bold text-zinc-900 dark:text-white">Plan Generated</h3>
+          <p class="text-sm text-zinc-600 dark:text-zinc-300 mt-1">
+            {{ generatedPlan.sessions.length }} sessions, {{ generatedPlan.daysPerWeek }} days/week, {{ generatedPlan.sessionDuration }} minutes each.
+          </p>
+          <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-2">
+            Generated on {{ generatedPlan.generatedAt }} - BMI {{ generatedPlan.bmi }}
+          </p>
+        </div>
+        <button type="button" (click)="goToPlanView()" class="btn-primary inline-flex items-center justify-center gap-2">
+          <i data-feather="arrow-right" class="w-4 h-4"></i>
+          Open in /sport-program/view
+        </button>
+      </div>
+    </div>
+
+    <form [formGroup]="form" (ngSubmit)="generate()" class="space-y-6">
+      <div *ngIf="hasMissingProfileFields" class="card">
+        <h2 class="font-display text-base font-bold text-zinc-900 dark:text-white mb-4">Complete Missing Profile Inputs</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div *ngIf="missingFields.age">
+            <label class="label" for="age">Age</label>
+            <input id="age" formControlName="age" type="number" min="1" class="input" placeholder="28" />
+            <p *ngIf="isInvalid('age', 'required')" class="mt-1 text-xs text-red-500">Age is required.</p>
+            <p *ngIf="isInvalid('age', 'min')" class="mt-1 text-xs text-red-500">Age must be positive.</p>
+          </div>
+
+          <div *ngIf="missingFields.sex">
+            <label class="label" for="sex">Sex</label>
+            <select id="sex" formControlName="sex" class="input">
+              <option [ngValue]="null">Select</option>
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+            </select>
+            <p *ngIf="isInvalid('sex', 'required')" class="mt-1 text-xs text-red-500">Sex is required.</p>
+          </div>
+
+          <div *ngIf="missingFields.height">
+            <label class="label" for="height">Height (cm)</label>
+            <input id="height" formControlName="height" type="number" min="1" class="input" placeholder="175" />
+            <p *ngIf="isInvalid('height', 'required')" class="mt-1 text-xs text-red-500">Height is required.</p>
+            <p *ngIf="isInvalid('height', 'min')" class="mt-1 text-xs text-red-500">Height must be positive.</p>
+          </div>
+
+          <div *ngIf="missingFields.weight">
+            <label class="label" for="weight">Weight (kg)</label>
+            <input id="weight" formControlName="weight" type="number" min="1" class="input" placeholder="72" />
+            <p *ngIf="isInvalid('weight', 'required')" class="mt-1 text-xs text-red-500">Weight is required.</p>
+            <p *ngIf="isInvalid('weight', 'min')" class="mt-1 text-xs text-red-500">Weight must be positive.</p>
+          </div>
+
+          <div *ngIf="missingFields.goal">
+            <label class="label" for="goal">Goal</label>
+            <select id="goal" formControlName="goal" class="input">
+              <option [ngValue]="null">Select</option>
+              <option value="lose_weight">Lose weight</option>
+              <option value="maintain">Maintain</option>
+              <option value="gain_muscle">Gain muscle</option>
+            </select>
+            <p *ngIf="isInvalid('goal', 'required')" class="mt-1 text-xs text-red-500">Goal is required.</p>
+          </div>
+
+          <div *ngIf="missingFields.activityLevel">
+            <label class="label" for="activityLevel">Activity Level</label>
+            <select id="activityLevel" formControlName="activityLevel" class="input">
+              <option [ngValue]="null">Select</option>
+              <option value="low">Low</option>
+              <option value="moderate">Moderate</option>
+              <option value="high">High</option>
+            </select>
+            <p *ngIf="isInvalid('activityLevel', 'required')" class="mt-1 text-xs text-red-500">Activity level is required.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="font-display text-base font-bold text-zinc-900 dark:text-white mb-4">Workout Preferences</h2>
+
+        <div class="space-y-5">
+          <div>
+            <label class="label">Training Level</label>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <label
+                *ngFor="let option of trainingLevelOptions"
+                class="cursor-pointer border rounded-xl p-3 transition-all"
+                [class.border-primary-500]="f['trainingLevel'].value === option.value"
+                [class.bg-primary-50]="f['trainingLevel'].value === option.value"
+                [ngClass]="{ 'dark:bg-primary-900/20': f['trainingLevel'].value === option.value }"
+                [class.border-surface-200]="f['trainingLevel'].value !== option.value"
+              >
+                <input type="radio" class="hidden" formControlName="trainingLevel" [value]="option.value" />
+                <p class="text-sm font-semibold text-zinc-800 dark:text-zinc-100">{{ option.label }}</p>
+                <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">{{ option.hint }}</p>
+              </label>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="label" for="daysPerWeek">Days Per Week</label>
+              <input id="daysPerWeek" formControlName="daysPerWeek" type="number" min="1" max="7" class="input" />
+              <p *ngIf="isInvalid('daysPerWeek', 'required')" class="mt-1 text-xs text-red-500">Days per week is required.</p>
+              <p *ngIf="isInvalid('daysPerWeek', 'min') || isInvalid('daysPerWeek', 'max')" class="mt-1 text-xs text-red-500">Enter a value between 1 and 7.</p>
+            </div>
+
+            <div>
+              <label class="label" for="sessionDuration">Session Duration (minutes)</label>
+              <input id="sessionDuration" formControlName="sessionDuration" type="number" min="15" max="180" class="input" />
+              <p *ngIf="isInvalid('sessionDuration', 'required')" class="mt-1 text-xs text-red-500">Session duration is required.</p>
+              <p *ngIf="isInvalid('sessionDuration', 'min') || isInvalid('sessionDuration', 'max')" class="mt-1 text-xs text-red-500">Enter a value between 15 and 180.</p>
+            </div>
+          </div>
+
+          <div>
+            <label class="label" for="injuriesOrLimitations">Injuries or Limitations</label>
+            <textarea
+              id="injuriesOrLimitations"
+              formControlName="injuriesOrLimitations"
+              rows="4"
+              class="input resize-none"
+              placeholder="Optional: knee pain, lower back discomfort, shoulder limitation..."
+            ></textarea>
+            <p *ngIf="isInvalid('injuriesOrLimitations', 'maxlength')" class="mt-1 text-xs text-red-500">
+              Please keep this under 500 characters.
+            </p>
+          </div>
+
+          <div class="rounded-xl border border-surface-200 dark:border-surface-700 p-4">
+            <label class="inline-flex items-center gap-3 cursor-pointer">
+              <input type="checkbox" formControlName="takesCreatine" class="w-4 h-4 accent-primary-600" />
+              <span class="text-sm font-medium text-zinc-800 dark:text-zinc-100">Do you consume creatine?</span>
+            </label>
+            <p *ngIf="f['takesCreatine'].value" class="mt-2 text-xs text-blue-700 dark:text-blue-300">
+              You should increase your daily water intake.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <button
+        type="submit"
+        [disabled]="loading"
+        class="btn-primary w-full py-3 inline-flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
+      >
+        <span *ngIf="loading" class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+        <i *ngIf="!loading" data-feather="zap" class="w-4 h-4"></i>
+        {{ loading ? 'Generating workout plan...' : 'Generate workout plan' }}
+      </button>
+    </form>
+  </div>
+</div>

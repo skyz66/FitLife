@@ -1,0 +1,115 @@
+<div class="max-w-5xl mx-auto space-y-6 animate-fade">
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div>
+      <h1 class="section-title">Workout History</h1>
+      <p class="text-zinc-500 dark:text-zinc-400 mt-1">
+        Review previous plans and monitor completion over time.
+      </p>
+    </div>
+    <a routerLink="/sport-program/view" class="btn-secondary text-sm">Back to Current Plan</a>
+  </div>
+
+  <app-loader *ngIf="loading" label="Loading workout history..."></app-loader>
+
+  <div *ngIf="!loading && errorMessage" class="card border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/30">
+    <p class="text-sm text-red-700 dark:text-red-300">{{ errorMessage }}</p>
+  </div>
+
+  <div *ngIf="!loading && !errorMessage && historyItems.length === 0" class="space-y-4">
+    <app-empty-state
+      icon="clock"
+      title="No history yet"
+      description="Generate your first workout plan to start building history."
+    ></app-empty-state>
+    <div class="text-center">
+      <button type="button" (click)="openGenerate()" class="btn-primary">Generate Workout Plan</button>
+    </div>
+  </div>
+
+  <div *ngIf="!loading && !errorMessage && historyItems.length" class="space-y-6">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div class="card text-center">
+        <p class="text-3xl font-display font-bold text-primary-600 dark:text-primary-400">{{ totalPlans }}</p>
+        <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1">Total Plans</p>
+      </div>
+      <div class="card text-center">
+        <p class="text-3xl font-display font-bold text-green-600">{{ completedPlansCount }}</p>
+        <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1">Completed Plans</p>
+      </div>
+      <div class="card text-center">
+        <p class="text-3xl font-display font-bold text-amber-500">{{ inProgressPlansCount }}</p>
+        <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1">In Progress</p>
+      </div>
+    </div>
+
+    <div class="relative pl-6">
+      <div class="absolute top-1 bottom-1 left-2 w-px bg-surface-200 dark:bg-surface-700"></div>
+
+      <article
+        *ngFor="let item of historyItems; let i = index; trackBy: trackByPlan"
+        class="relative card mb-4"
+      >
+        <span
+          class="absolute -left-[21px] top-7 w-3 h-3 rounded-full border-2 border-white dark:border-surface-900"
+          [ngClass]="item.completionStatus === 'completed' ? 'bg-green-500' : item.completionStatus === 'in_progress' ? 'bg-amber-500' : 'bg-zinc-400'"
+        ></span>
+
+        <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-3">
+          <div>
+            <p class="text-xs uppercase tracking-wide text-zinc-400">Generated {{ item.plan.generatedAt }}</p>
+            <h2 class="font-display text-lg font-bold text-zinc-900 dark:text-white mt-1">{{ item.plan.title }}</h2>
+            <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1 capitalize">
+              Goal: {{ item.plan.goal.replace('_', ' ') }} • Level: {{ item.plan.trainingLevel }}
+            </p>
+          </div>
+
+          <span class="badge" [ngClass]="completionBadgeClass(item.completionStatus)">
+            {{ completionLabel(item.completionStatus) }}
+          </span>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4">
+          <div class="rounded-xl bg-surface-50 dark:bg-surface-800 p-3">
+            <p class="text-xs uppercase tracking-wide text-zinc-400">Days/Week</p>
+            <p class="text-sm font-semibold text-zinc-800 dark:text-zinc-100">{{ item.plan.daysPerWeek }}</p>
+          </div>
+          <div class="rounded-xl bg-surface-50 dark:bg-surface-800 p-3">
+            <p class="text-xs uppercase tracking-wide text-zinc-400">Session Duration</p>
+            <p class="text-sm font-semibold text-zinc-800 dark:text-zinc-100">{{ item.plan.sessionDuration }} min</p>
+          </div>
+          <div class="rounded-xl bg-surface-50 dark:bg-surface-800 p-3">
+            <p class="text-xs uppercase tracking-wide text-zinc-400">Completed Sessions</p>
+            <p class="text-sm font-semibold text-zinc-800 dark:text-zinc-100">{{ item.completedSessions }}/{{ item.totalSessions }}</p>
+          </div>
+          <div class="rounded-xl bg-surface-50 dark:bg-surface-800 p-3">
+            <p class="text-xs uppercase tracking-wide text-zinc-400">Completion</p>
+            <p class="text-sm font-semibold text-zinc-800 dark:text-zinc-100">{{ item.completionPercentage }}%</p>
+          </div>
+        </div>
+
+        <div class="mt-4">
+          <div class="progress-bar">
+            <div class="progress-fill" [style.width.%]="item.completionPercentage"></div>
+          </div>
+        </div>
+
+        <div *ngIf="item.plan.notes" class="mt-4 rounded-xl border border-surface-100 dark:border-surface-700 bg-surface-50 dark:bg-surface-800 p-3">
+          <p class="text-xs uppercase tracking-wide text-zinc-400 mb-1">Plan Notes</p>
+          <p class="text-sm text-zinc-600 dark:text-zinc-300">{{ item.plan.notes }}</p>
+        </div>
+
+        <div *ngIf="completedSessionTitles(item.plan).length" class="mt-4">
+          <p class="text-xs uppercase tracking-wide text-zinc-400 mb-2">Completed Sessions</p>
+          <div class="flex flex-wrap gap-2">
+            <span
+              *ngFor="let title of completedSessionTitles(item.plan)"
+              class="text-xs px-2 py-1 rounded-md bg-green-100 text-green-700"
+            >
+              {{ title }}
+            </span>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+</div>

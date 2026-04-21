@@ -1,0 +1,49 @@
+<div class="max-w-6xl mx-auto space-y-6 animate-fade">
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div>
+      <h1 class="section-title">Nutrition Tips</h1>
+      <p class="text-zinc-500 dark:text-zinc-400 mt-1">
+        Practical healthy-eating advice to improve consistency, recovery, and long-term results.
+      </p>
+    </div>
+    <a routerLink="/nutrition/view" class="btn-secondary text-sm">Back to Nutrition Plan</a>
+  </div>
+
+  <div class="card bg-gradient-to-br from-primary-600 to-primary-800 text-white border-0">
+    <h2 class="font-display text-xl font-bold mb-2">Core Principle</h2>
+    <p class="text-primary-100 leading-relaxed">
+      Build meals around whole foods, keep portions intentional, and stay consistent over time.
+      Small daily habits create the biggest long-term body composition changes.
+    </p>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <article *ngFor="let card of tipCards" class="card hover:shadow-card-hover transition-all duration-200">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-12 h-12 rounded-xl text-white text-xs font-bold flex items-center justify-center bg-gradient-to-br" [ngClass]="card.accentClass">
+          {{ card.icon }}
+        </div>
+        <div>
+          <h3 class="font-display text-lg font-bold text-zinc-900 dark:text-white">{{ card.title }}</h3>
+          <p class="text-sm text-zinc-500 dark:text-zinc-400">{{ card.description }}</p>
+        </div>
+      </div>
+
+      <ul class="space-y-2">
+        <li *ngFor="let tip of card.tips" class="flex items-start gap-2 text-sm text-zinc-600 dark:text-zinc-300">
+          <span class="mt-1 w-1.5 h-1.5 rounded-full bg-primary-500 flex-shrink-0"></span>
+          <span>{{ tip }}</span>
+        </li>
+      </ul>
+    </article>
+  </div>
+
+  <div class="card text-center">
+    <p class="text-zinc-600 dark:text-zinc-300 mb-3">
+      Ready to personalize your daily meals?
+    </p>
+    <a routerLink="/nutrition/generate" class="btn-primary inline-flex items-center gap-2">
+      Generate Nutrition Plan
+    </a>
+  </div>
+</div>

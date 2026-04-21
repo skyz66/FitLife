@@ -1,0 +1,46 @@
+<div class="max-w-4xl mx-auto space-y-6 animate-fade">
+  <div>
+    <h1 class="section-title">Conseils Nutritionnels</h1>
+    <p class="text-zinc-500 dark:text-zinc-400 mt-1">Principes fondamentaux pour une alimentation saine et adaptée à vos objectifs.</p>
+  </div>
+
+  <!-- Hero tip -->
+  <div class="card bg-gradient-to-br from-primary-500 to-primary-700 text-white border-0">
+    <div class="flex items-start gap-4">
+      <div class="text-4xl">🌟</div>
+      <div>
+        <h2 class="font-display text-xl font-bold mb-2">Le principe fondamental</h2>
+        <p class="text-primary-100 leading-relaxed">
+          Une alimentation équilibrée est la base de tout objectif physique. Ni trop restrictive, ni trop permissive — c'est la consistance sur le long terme qui fait la différence, pas la perfection à court terme.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tips grid -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div *ngFor="let tip of tips" class="card hover:shadow-card-hover transition-all duration-200">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br flex items-center justify-center text-2xl flex-shrink-0"
+          [ngClass]="tip.color">
+          {{ tip.icon }}
+        </div>
+        <h2 class="font-display text-base font-bold text-zinc-900 dark:text-white">{{ tip.title }}</h2>
+      </div>
+      <ul class="space-y-2.5">
+        <li *ngFor="let item of tip.items" class="flex items-start gap-2 text-sm text-zinc-600 dark:text-zinc-400">
+          <span class="w-5 h-5 bg-primary-100 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 text-xs font-bold">✓</span>
+          {{ item }}
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- CTA -->
+  <div class="card text-center">
+    <p class="text-zinc-600 dark:text-zinc-400 mb-4">Prêt à passer à l'action ? Générez votre plan alimentaire personnalisé.</p>
+    <a routerLink="/nutrition/generate" class="btn-primary inline-flex items-center gap-2">
+      <i data-feather="coffee" class="w-4 h-4"></i> Générer mon plan nutritionnel
+    </a>
+  </div>
+</div>

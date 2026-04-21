@@ -1,0 +1,171 @@
+<div class="card animate-slide p-5 sm:p-7">
+  <div class="mb-6">
+    <h1 class="font-display text-2xl sm:text-3xl font-bold text-zinc-900 dark:text-white">Create your account</h1>
+    <p class="mt-2 text-sm sm:text-base text-zinc-500 dark:text-zinc-400">
+      Complete the 2-step setup to personalize your FitLife journey.
+    </p>
+  </div>
+
+  <div class="mb-6">
+    <div class="flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400 mb-2">
+      <span [class.text-primary-600]="currentStep === 1">Step 1: Account</span>
+      <span [class.text-primary-600]="currentStep === 2">Step 2: Profile</span>
+    </div>
+
+    <div class="progress-bar">
+      <div class="progress-fill" [style.width]="progressWidth"></div>
+    </div>
+
+    <div class="mt-3 grid grid-cols-2 gap-3">
+      <div
+        class="rounded-xl border p-3 transition-colors"
+        [class.border-primary-300]="currentStep >= 1"
+        [class.bg-primary-50]="currentStep >= 1"
+        [ngClass]="{ 'dark:bg-primary-900/20': currentStep >= 1 }"
+        [class.border-surface-200]="currentStep < 1"
+      >
+        <p class="text-xs text-zinc-500 dark:text-zinc-400">1</p>
+        <p class="text-sm font-semibold text-zinc-800 dark:text-zinc-100">Account Information</p>
+      </div>
+
+      <div
+        class="rounded-xl border p-3 transition-colors"
+        [class.border-primary-300]="currentStep >= 2"
+        [class.bg-primary-50]="currentStep >= 2"
+        [ngClass]="{ 'dark:bg-primary-900/20': currentStep >= 2 }"
+        [class.border-surface-200]="currentStep < 2"
+      >
+        <p class="text-xs text-zinc-500 dark:text-zinc-400">2</p>
+        <p class="text-sm font-semibold text-zinc-800 dark:text-zinc-100">Physical and Goals</p>
+      </div>
+    </div>
+  </div>
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div *ngIf="currentStep === 1" class="space-y-4 animate-fade">
+      <div>
+        <label class="label" for="fullName">Full name</label>
+        <input id="fullName" formControlName="fullName" type="text" class="input" placeholder="John Doe" />
+        <p *ngIf="isInvalid('fullName', 'required')" class="mt-1 text-xs text-red-500">Full name is required.</p>
+      </div>
+
+      <div>
+        <label class="label" for="email">Email</label>
+        <input id="email" formControlName="email" type="email" class="input" placeholder="john@example.com" />
+        <p *ngIf="isInvalid('email', 'required')" class="mt-1 text-xs text-red-500">Email is required.</p>
+        <p *ngIf="isInvalid('email', 'email')" class="mt-1 text-xs text-red-500">Enter a valid email address.</p>
+      </div>
+
+      <div>
+        <label class="label" for="password">Password</label>
+        <input id="password" formControlName="password" type="password" class="input" placeholder="Minimum 8 characters" />
+        <p *ngIf="isInvalid('password', 'required')" class="mt-1 text-xs text-red-500">Password is required.</p>
+        <p *ngIf="isInvalid('password', 'minlength')" class="mt-1 text-xs text-red-500">Password must be at least 8 characters.</p>
+      </div>
+
+      <div>
+        <label class="label" for="confirmPassword">Confirm password</label>
+        <input id="confirmPassword" formControlName="confirmPassword" type="password" class="input" placeholder="Repeat your password" />
+        <p *ngIf="isInvalid('confirmPassword', 'required')" class="mt-1 text-xs text-red-500">Confirm password is required.</p>
+        <p *ngIf="!isInvalid('confirmPassword', 'required') && passwordMismatch" class="mt-1 text-xs text-red-500">
+          Passwords do not match.
+        </p>
+      </div>
+
+      <button type="button" (click)="nextStep()" class="btn-primary w-full py-3 inline-flex items-center justify-center gap-2">
+        Next
+        <i data-feather="arrow-right" class="w-4 h-4"></i>
+      </button>
+    </div>
+
+    <div *ngIf="currentStep === 2" class="space-y-4 animate-fade">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="label" for="age">Age</label>
+          <input id="age" formControlName="age" type="number" class="input" placeholder="28" min="1" />
+          <p *ngIf="isInvalid('age', 'required')" class="mt-1 text-xs text-red-500">Age is required.</p>
+          <p *ngIf="isInvalid('age', 'pattern') || isInvalid('age', 'min')" class="mt-1 text-xs text-red-500">Age must be a positive number.</p>
+        </div>
+
+        <div>
+          <label class="label" for="sex">Sex</label>
+          <select id="sex" formControlName="sex" class="input">
+            <option [ngValue]="null">Select sex</option>
+            <option value="male">Male</option>
+            <option value="female">Female</option>
+          </select>
+          <p *ngIf="isInvalid('sex', 'required')" class="mt-1 text-xs text-red-500">Sex is required.</p>
+        </div>
+
+        <div>
+          <label class="label" for="height">Height (cm)</label>
+          <input id="height" formControlName="height" type="number" class="input" placeholder="175" min="1" step="0.1" />
+          <p *ngIf="isInvalid('height', 'required')" class="mt-1 text-xs text-red-500">Height is required.</p>
+          <p *ngIf="isInvalid('height', 'pattern') || isInvalid('height', 'min')" class="mt-1 text-xs text-red-500">Height must be a positive number.</p>
+        </div>
+
+        <div>
+          <label class="label" for="weight">Weight (kg)</label>
+          <input id="weight" formControlName="weight" type="number" class="input" placeholder="72" min="1" step="0.1" />
+          <p *ngIf="isInvalid('weight', 'required')" class="mt-1 text-xs text-red-500">Weight is required.</p>
+          <p *ngIf="isInvalid('weight', 'pattern') || isInvalid('weight', 'min')" class="mt-1 text-xs text-red-500">Weight must be a positive number.</p>
+        </div>
+      </div>
+
+      <div>
+        <label class="label">Goal</label>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <label
+            *ngFor="let option of goalOptions"
+            class="cursor-pointer rounded-xl border p-3 transition-all"
+            [class.border-primary-500]="control('goal').value === option.value"
+            [class.bg-primary-50]="control('goal').value === option.value"
+            [ngClass]="{ 'dark:bg-primary-900/20': control('goal').value === option.value }"
+            [class.border-surface-200]="control('goal').value !== option.value"
+          >
+            <input type="radio" class="hidden" formControlName="goal" [value]="option.value" />
+            <p class="text-sm font-semibold text-zinc-800 dark:text-zinc-100">{{ option.label }}</p>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">{{ option.hint }}</p>
+          </label>
+        </div>
+        <p *ngIf="isInvalid('goal', 'required')" class="mt-1 text-xs text-red-500">Goal is required.</p>
+      </div>
+
+      <div>
+        <label class="label">Activity level</label>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <label
+            *ngFor="let option of activityOptions"
+            class="cursor-pointer rounded-xl border p-3 transition-all"
+            [class.border-primary-500]="control('activityLevel').value === option.value"
+            [class.bg-primary-50]="control('activityLevel').value === option.value"
+            [ngClass]="{ 'dark:bg-primary-900/20': control('activityLevel').value === option.value }"
+            [class.border-surface-200]="control('activityLevel').value !== option.value"
+          >
+            <input type="radio" class="hidden" formControlName="activityLevel" [value]="option.value" />
+            <p class="text-sm font-semibold text-zinc-800 dark:text-zinc-100">{{ option.label }}</p>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">{{ option.hint }}</p>
+          </label>
+        </div>
+        <p *ngIf="isInvalid('activityLevel', 'required')" class="mt-1 text-xs text-red-500">Activity level is required.</p>
+      </div>
+
+      <div class="pt-2 flex flex-col sm:flex-row gap-3">
+        <button type="button" (click)="previousStep()" class="btn-secondary sm:w-auto w-full inline-flex items-center justify-center gap-2 py-3">
+          <i data-feather="arrow-left" class="w-4 h-4"></i>
+          Previous
+        </button>
+
+        <button type="submit" [disabled]="loading" class="btn-primary sm:flex-1 w-full inline-flex items-center justify-center gap-2 py-3 disabled:opacity-70 disabled:cursor-not-allowed">
+          <span *ngIf="loading" class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+          <span>{{ loading ? 'Creating account...' : 'Create account' }}</span>
+        </button>
+      </div>
+    </div>
+  </form>
+
+  <p class="mt-6 text-center text-sm text-zinc-500 dark:text-zinc-400">
+    Already have an account?
+    <a routerLink="/login" class="font-semibold text-primary-600 hover:text-primary-700 ml-1">Sign in</a>
+  </p>
+</div>

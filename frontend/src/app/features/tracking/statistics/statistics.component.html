@@ -1,0 +1,134 @@
+<div class="max-w-5xl mx-auto space-y-6 animate-fade">
+  <div>
+    <h1 class="section-title">Mes Statistiques</h1>
+    <p class="text-zinc-500 dark:text-zinc-400 mt-1">Visualisez votre progression et vos indicateurs de performance</p>
+  </div>
+
+  <app-loader *ngIf="loading" label="Chargement des statistiques..."></app-loader>
+
+  <div *ngIf="!loading" class="space-y-6">
+    <!-- KPI row -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+      <app-stat-card label="Séances / semaine" [value]="stats?.sessionsThisWeek || 0" sub="cette semaine"
+        icon="activity" iconBg="#f0fdf4" iconColor="#16a34a" [trend]="12"></app-stat-card>
+      <app-stat-card label="Séances total" [value]="stats?.sessionsTotal || 0" sub="depuis le début"
+        icon="calendar" iconBg="#eff6ff" iconColor="#3b82f6"></app-stat-card>
+      <app-stat-card label="Poids perdu" [value]="(stats?.weightLost || 0) + ' kg'" sub="depuis le début"
+        icon="trending-down" iconBg="#f0fdf4" iconColor="#22c55e"></app-stat-card>
+      <app-stat-card label="Streak actuel" [value]="(stats?.streakDays || 0) + ' j'" sub="jours consécutifs"
+        icon="zap" iconBg="#fff7ed" iconColor="#f97316"></app-stat-card>
+    </div>
+
+    <!-- Charts row -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- Sessions per week bar chart -->
+      <div class="card">
+        <h2 class="font-display text-base font-bold text-zinc-900 dark:text-white mb-1">Séances par semaine</h2>
+        <p class="text-xs text-zinc-400 mb-4">Nombre de séances complétées</p>
+        <div class="flex items-end gap-2 h-40">
+          <div *ngFor="let w of stats?.weeklyData" class="flex-1 flex flex-col items-center gap-1 group">
+            <span class="text-xs text-primary-500 font-bold opacity-0 group-hover:opacity-100 transition-opacity">{{ w.sessions }}</span>
+            <div class="w-full rounded-t-lg transition-all duration-500 bg-gradient-to-t from-primary-500 to-primary-400 hover:from-primary-600 hover:to-primary-400"
+              [style.height.%]="barHeight(w.sessions)" style="min-height: 4px;"></div>
+            <span class="text-xs text-zinc-400 font-mono">{{ w.label }}</span>
+          </div>
+        </div>
+        <div class="mt-4 pt-3 border-t border-surface-100 dark:border-surface-700 flex items-center justify-between text-sm">
+          <span class="text-zinc-500 dark:text-zinc-400">Moyenne</span>
+          <span class="font-semibold text-zinc-900 dark:text-white">
+            {{ avgSessions }} séances/semaine
+          </span>
+        </div>
+      </div>
+
+      <!-- Weight evolution chart -->
+      <div class="card">
+        <h2 class="font-display text-base font-bold text-zinc-900 dark:text-white mb-1">Évolution du poids</h2>
+        <p class="text-xs text-zinc-400 mb-4">Courbe de progression sur les derniers mois</p>
+        <div *ngIf="stats?.monthlyWeight?.length > 0">
+          <div class="flex items-end gap-1 h-40">
+            <ng-container *ngFor="let entry of stats.monthlyWeight; let i = index">
+              <div class="flex-1 flex flex-col items-center gap-0.5 group">
+                <span class="text-[9px] text-zinc-400 opacity-0 group-hover:opacity-100 transition-opacity font-mono">{{ entry.weight }}</span>
+                <div class="w-full rounded-t-sm bg-gradient-to-t from-blue-500 to-blue-400 transition-all duration-500"
+                  style="min-height: 4px;"
+                  [style.height.%]="weightBarHeight(entry.weight)">
+                </div>
+                <span class="text-[8px] text-zinc-400 font-mono">{{ entry.date.slice(5) }}</span>
+              </div>
+            </ng-container>
+          </div>
+          <div class="mt-4 pt-3 border-t border-surface-100 dark:border-surface-700 flex gap-6 text-sm">
+            <div>
+              <p class="text-zinc-400 text-xs">Départ</p>
+              <p class="font-semibold text-zinc-900 dark:text-white">{{ stats.monthlyWeight[0]?.weight }} kg</p>
+            </div>
+            <div>
+              <p class="text-zinc-400 text-xs">Actuel</p>
+              <p class="font-semibold text-zinc-900 dark:text-white">{{ stats.monthlyWeight[stats.monthlyWeight.length - 1]?.weight }} kg</p>
+            </div>
+            <div>
+              <p class="text-zinc-400 text-xs">Différence</p>
+              <p class="font-semibold" [class.text-green-500]="stats.weightLost > 0" [class.text-red-400]="stats.weightLost < 0">
+                {{ stats.weightLost > 0 ? '-' : '+' }}{{ absWeightLost }} kg
+              </p>
+            </div>
+          </div>
+        </div>
+        <app-empty-state *ngIf="!stats?.monthlyWeight?.length" icon="trending-up" title="Pas encore de données" description="Commencez à enregistrer votre poids pour voir la courbe."></app-empty-state>
+      </div>
+    </div>
+
+    <!-- Programme progress -->
+    <div *ngIf="program" class="card">
+      <h2 class="font-display text-base font-bold text-zinc-900 dark:text-white mb-4">Progression du programme actuel</h2>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-4">
+        <div class="bg-surface-50 dark:bg-surface-800 rounded-xl p-4 text-center">
+          <p class="text-2xl font-display font-bold text-primary-600 dark:text-primary-400">{{ doneSessions }}</p>
+          <p class="text-xs text-zinc-400 mt-1">Séances réalisées</p>
+        </div>
+        <div class="bg-surface-50 dark:bg-surface-800 rounded-xl p-4 text-center">
+          <p class="text-2xl font-display font-bold text-zinc-800 dark:text-white">{{ totalProgramSessions }}</p>
+          <p class="text-xs text-zinc-400 mt-1">Séances planifiées</p>
+        </div>
+        <div class="bg-surface-50 dark:bg-surface-800 rounded-xl p-4 text-center">
+          <p class="text-2xl font-display font-bold text-amber-500">{{ program.daysPerWeek }}</p>
+          <p class="text-xs text-zinc-400 mt-1">Jours/semaine</p>
+        </div>
+        <div class="bg-surface-50 dark:bg-surface-800 rounded-xl p-4 text-center">
+          <p class="text-2xl font-display font-bold text-purple-500">{{ bmi }}</p>
+          <p class="text-xs text-zinc-400 mt-1">IMC — {{ bmiCategory }}</p>
+        </div>
+      </div>
+      <div>
+        <div class="flex justify-between text-sm mb-2">
+          <span class="text-zinc-500 dark:text-zinc-400">Objectif hebdomadaire</span>
+          <span class="font-semibold text-zinc-900 dark:text-white">{{ doneSessions }}/{{ totalProgramSessions }} séances</span>
+        </div>
+        <div class="progress-bar h-3">
+          <div class="progress-fill" [style.width.%]="totalProgramSessions ? (doneSessions / totalProgramSessions * 100) : 0"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- IMC gauge -->
+    <div class="card">
+      <h2 class="font-display text-base font-bold text-zinc-900 dark:text-white mb-4">Interprétation de l'IMC</h2>
+      <div class="flex items-center gap-4 mb-4">
+        <div class="text-5xl font-display font-bold text-primary-600 dark:text-primary-400">{{ bmi }}</div>
+        <div>
+          <p class="font-semibold text-zinc-900 dark:text-white text-lg">{{ bmiCategory }}</p>
+          <p class="text-sm text-zinc-400">Indice de Masse Corporelle</p>
+        </div>
+      </div>
+      <div class="relative h-4 rounded-full overflow-hidden">
+        <div class="absolute inset-0 bg-gradient-to-r from-blue-400 via-green-400 via-amber-400 to-red-500"></div>
+        <div class="absolute top-0 h-full w-0.5 bg-white shadow-lg transition-all duration-700"
+          [style.left.%]="Math.min(Math.max(((bmi - 15) / 25) * 100, 0), 100)"></div>
+      </div>
+      <div class="flex justify-between text-xs text-zinc-400 mt-1">
+        <span>15 — Insuffisance</span><span>18.5 — Normal</span><span>25 — Surpoids</span><span>30 — Obésité</span><span>40+</span>
+      </div>
+    </div>
+  </div>
+</div>
